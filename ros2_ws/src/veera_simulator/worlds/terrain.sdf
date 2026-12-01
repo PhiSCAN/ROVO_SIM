@@ -24,7 +24,10 @@
       <latitude_deg>28.014895285</latitude_deg>
       <longitude_deg>76.393920104</longitude_deg>
       <elevation>358.565</elevation>
-      <heading_deg>0</heading_deg>
+      <!-- Align Gazebo's local ENU world axes to UTM 43N grid axes at this
+           origin. This is the meridian convergence at the UTM origin, with
+           the sign used by SphericalCoordinates (East -> local +X). -->
+      <heading_deg>-0.65482648</heading_deg>
     </spherical_coordinates>
 
     <light type="directional" name="sun">
