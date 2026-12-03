@@ -5,6 +5,7 @@ ros2_ws/core.*
 *.pyc
 __pycache__/
 .vscode
+.docker.xauthority
 
 # gz runtime artifacts (keep only fuel model cache)
 gz_cache/auto_default.log

@@ -19,7 +19,9 @@ PROJECT_DIR="$(dirname "${SCRIPT_DIR}")"
 WORLD="${1:-empty}"
 MODEL="${2:-${MODEL:-tracked}}"
 RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
+GZ_PARTITION="${GZ_PARTITION:-rovo_sim}"
 export RMW_IMPLEMENTATION
+export GZ_PARTITION
 export COMPOSE_PROFILES="${RMW_IMPLEMENTATION}"
 
 # Validate world against veera_simulator/worlds before starting the container
@@ -62,6 +64,28 @@ echo "Starting rovosim container..."
 
 echo "[initialize_simulation] world=${WORLD} model=${MODEL}"
 
+# Preserve the original all-in-one launch path for users who want the GUI
+# rendered through the Orin's display (including SSH-forwarded X11).
+case "${DISPLAY:-}" in
+  localhost:*|127.0.0.1:*|localhost/*|127.0.0.1/*)
+    display_mode="ssh-forwarded"
+    launch_prefix="vglrun -d egl0 -c proxy"
+    headless_arg="headless:=false"
+    ;;
+  "")
+    display_mode="headless"
+    launch_prefix=""
+    headless_arg="headless:=true"
+    ;;
+  *)
+    display_mode="desktop"
+    launch_prefix=""
+    headless_arg="headless:=false"
+    ;;
+esac
+echo "[initialize_simulation] display mode=${display_mode}"
+echo "[initialize_simulation] Gazebo transport partition=${GZ_PARTITION}"
+
 xhost +local: >/dev/null 2>&1 || true
 
 # Check if workspace has been built in the container's mounted volume.
@@ -79,8 +103,9 @@ fi
 cd "${PROJECT_DIR}" && use_sim_time=true docker compose exec -T rovosim bash -c "set -e && \
     source /opt/ros/rolling/setup.bash && \
     source /opt/sim/ros2_ws/install/setup.bash && \
-    exec ros2 launch veera_simulator veera_sim.launch.py \
+    exec ${launch_prefix} ros2 launch veera_simulator veera_sim.launch.py \
     world:=${WORLD} model:=${MODEL} actors:=false \
+    ${headless_arg} \
     use_sim_time:=${use_sim_time:-true}" &
 sim_launch_pid=$!
 

@@ -35,6 +35,7 @@ RUN apt-get update && \
     git \
     wget \
     curl \
+    gnupg \
     build-essential \
     cmake \
     vim \
@@ -45,6 +46,7 @@ RUN apt-get update && \
     iproute2 \
     libgl1-mesa-dev \
     libglu1-mesa-dev \
+    libxcb-cursor0 \
     ros-rolling-rmw-zenoh-cpp \
     ros-rolling-gz-ros2-control \
     ros-rolling-ros-gz \
@@ -58,6 +60,16 @@ RUN apt-get update && \
     ros-rolling-teleop-twist-joy \
     ros-rolling-teleop-twist-keyboard \
     ros-rolling-rmw-cyclonedds-cpp
+
+# VirtualGL EGL backend renders into the Orin GPU from inside the container;
+# its X11 transport forwards rendered frames through the SSH-forwarded display.
+RUN curl -fsSL https://packagecloud.io/dcommander/virtualgl/gpgkey | \
+      gpg --dearmor -o /usr/share/keyrings/virtualgl.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/virtualgl.gpg] https://packagecloud.io/dcommander/virtualgl/any any main" \
+      > /etc/apt/sources.list.d/virtualgl.list && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends virtualgl && \
+    rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
 RUN pip3 install --no-cache-dir --break-system-packages numpy orjson

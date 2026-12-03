@@ -48,6 +48,7 @@ def _launch_setup(context, *args, **kwargs):
     world_name = LaunchConfiguration("world").perform(context)
     model_name = LaunchConfiguration("model").perform(context)
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).lower() in ("true", "1")
+    headless = LaunchConfiguration("headless").perform(context).lower() in ("true", "1")
     use_bridge = LaunchConfiguration("use_bridge").perform(context) == "true"
     use_actors = LaunchConfiguration("actors").perform(context) == "true"
     fake_pico_port = LaunchConfiguration("fake_pico_port").perform(context)
@@ -79,6 +80,10 @@ def _launch_setup(context, *args, **kwargs):
     spawn_z = cli_z if cli_z not in ("0.0", "0") else dz
 
     # Launch Gazebo Sim
+    gz_args = f"-r {world_path}"
+    if headless:
+        gz_args = f"-s -r --headless-rendering {world_path}"
+
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -87,7 +92,7 @@ def _launch_setup(context, *args, **kwargs):
                 "gz_sim.launch.py"
             )
         ),
-        launch_arguments={"gz_args": f"-r {world_path}"}.items(),
+        launch_arguments={"gz_args": gz_args}.items(),
     )
 
     # # Zenoh router (for DDS communication)
@@ -233,6 +238,12 @@ def generate_launch_description():
                 default_value=os.environ.get("use_sim_time", "true").lower(),
                 choices=["true", "false", "1", "0"],
                 description="Use ROS simulation clock from /clock",
+            ),
+            DeclareLaunchArgument(
+                "headless",
+                default_value="true",
+                choices=["true", "false"],
+                description="Run server-only with EGL sensor rendering",
             ),
             # Spawn pose
             DeclareLaunchArgument("x", default_value="0.0"),
